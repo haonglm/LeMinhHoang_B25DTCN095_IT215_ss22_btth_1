@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+pydantic
+bcrypt
+pyjwt
+python-dotenv
+sqlalchemy

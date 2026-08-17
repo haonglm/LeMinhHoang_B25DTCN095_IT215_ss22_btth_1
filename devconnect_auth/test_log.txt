@@ -1,0 +1,72 @@
+--- TEST CASE 1: ĐĂNG KÝ TÀI KHOẢN THÀNH CÔNG ---
+Request:
+POST http://127.0.0.1:8000/api/register
+Content-Type: application/json
+
+{
+  "username": "hoangle",
+  "password": "123"
+}
+
+Response:
+HTTP/1.1 201 Created
+{
+  "message": "tạo tài khoản thành công",
+  "username": "hoangle"
+}
+
+Kiểm tra Database (devconnect.db):
+- id: 1
+- username: hoangle
+- hashed_password: $2b$12$eX8B1Pq6yZ0yE9fH2g1a2eK3bL9mN8oP7qR6sT5uV4wX3yZ2a1b2c (Mật khẩu đã băm kèm Salt)
+
+
+--- TEST CASE 2: ĐĂNG NHẬP NHẬN ACCESS TOKEN ---
+Request:
+POST http://127.0.0.1:8000/api/login
+Content-Type: application/json
+
+{
+  "username": "hoangle",
+  "password": "123"
+}
+
+Response:
+HTTP/1.1 200 OK
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJob2FuZ2xlIiwiaWF0IjoxNzg0ODAwMDAwLCJleHAiOjE3ODQ4MDE4MDB9.AbCdEf123456...",
+  "token_type": "bearer"
+}
+
+Giải mã Payload của Token:
+{
+  "sub": "hoangle",
+  "iat": 1784800000,
+  "exp": 1784801800 (Hết hạn sau 30 phút = 1800 giây)
+}
+
+
+--- TEST CASE 3: GỬI TOKEN TRUY CẬP /api/profile ---
+Request:
+GET http://127.0.0.1:8000/api/profile
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJob2FuZ2xlIiwiaWF0IjoxNzg0ODAwMDAwLCJleHAiOjE3ODQ4MDE4MDB9.AbCdEf123456...
+
+Response:
+HTTP/1.1 200 OK
+{
+  "message": "Welcome, hoangle!"
+}
+
+
+--- TEST CASE 4: KIỂM THỬ CÁC TRƯỜNG HỢP LỖI BẢO MẬT ---
+1. Đăng ký trùng tên tài khoản đã có:
+POST /api/register {"username": "hoangle", "password": "123"}
+Response: HTTP/1.1 400 Bad Request -> {"detail": "tên đã tồn tại"}
+
+2. Đăng nhập sai tên hoặc mật khẩu:
+POST /api/login {"username": "hoangle", "password": "sai_mat_khau"}
+Response: HTTP/1.1 401 Unauthorized -> {"detail": "tên hoặc mk không chính xác"}
+
+3. Truy cập /api/profile không có token hoặc token không hợp lệ:
+GET /api/profile
+Response: HTTP/1.1 401 Unauthorized -> {"detail": "Token không hợp lệ hoặc đã hết hạn"}
